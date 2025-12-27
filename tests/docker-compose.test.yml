@@ -1,0 +1,65 @@
+services:
+  # PostgreSQL with archive mode enabled
+  postgres:
+    image: postgres:16
+    container_name: test-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: testpassword
+      POSTGRES_DB: testdb
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=/bin/true
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=3
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - postgres_socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - test-network
+
+  # pgBackRest container (local mode - no SSH required)
+  pgbackrest:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: test-pgbackrest
+    user: root
+    environment:
+      PBR_STANZA: test
+      # No PBR_PG_HOST = local mode
+      PBR_PG_PATH: /var/lib/postgresql/data
+      PBR_PG_SOCKET_PATH: /var/run/postgresql
+      PBR_REPO_TYPE: posix
+      PBR_REPO_PATH: /var/lib/pgbackrest/repo
+      PBR_RETENTION_FULL: 2
+    volumes:
+      - postgres_data:/var/lib/postgresql/data:ro
+      - postgres_socket:/var/run/postgresql
+      - pgbackrest_repo:/var/lib/pgbackrest/repo
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - test-network
+    # Keep container running for tests
+    command: ["sleep", "infinity"]
+
+volumes:
+  postgres_data:
+  postgres_socket:
+  pgbackrest_repo:
+
+networks:
+  test-network:
+    driver: bridge
