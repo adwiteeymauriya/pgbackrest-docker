@@ -6,7 +6,7 @@
 # - https://github.com/woblerr/docker-pgbackrest
 # - https://pkgs.alpinelinux.org/package/edge/community/x86/pgbackrest
 
-FROM alpine:3.21
+FROM alpine:3.23
 
 LABEL maintainer="flaredog"
 LABEL org.opencontainers.image.title="pgBackRest"
